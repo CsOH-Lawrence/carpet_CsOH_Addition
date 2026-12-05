@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "carpet_csoh_addition",
+  "version": "${version}",
+  "name": "Carpet CsOH Addition",
+  "description": "Batch range targets, formations, and fun group choreography for Carpet fake players.",
+  "authors": ["CsOH"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["csoh.addition.CsOHAddition"]
+  },
+  "mixins": ["carpet_csoh_addition.mixins.json"],
+  "depends": {
+    "minecraft": ">=26.1",
+    "fabricloader": ">=0.19.3",
+    "java": ">=25",
+    "carpet": "*"
+  }
+}
