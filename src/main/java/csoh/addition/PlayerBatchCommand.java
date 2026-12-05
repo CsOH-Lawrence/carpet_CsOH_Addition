@@ -145,7 +145,7 @@ public final class PlayerBatchCommand {
                     : "y No online fake players match prefix '" + prefix + "'.");
             return 0;
         }
-        List<String> names = fakes.stream().map(p -> p.getGameProfile().name()).toList();
+        List<String> names = fakes.stream().map(CsOHCompat::profileName).toList();
         int dispatched = dispatchAction(source, names, action);
         String scope = prefix.isEmpty() ? "all online fake players" : "prefix '" + prefix + "'";
         Messenger.m(source, "gi Ran /player <name> " + action + " for " + dispatched + " fake players (" + scope + ")");
@@ -190,9 +190,9 @@ public final class PlayerBatchCommand {
         int shown = Math.min(fakes.size(), 25);
         for (int i = 0; i < shown; i++) {
             EntityPlayerMPFake fake = fakes.get(i);
-            String dim = fake.level().dimension().identifier().getPath();
+            String dim = CsOHCompat.dimensionPath(fake.level().dimension());
             String coords = String.format(Locale.ROOT, "(%.1f, %.1f, %.1f)", fake.getX(), fake.getY(), fake.getZ());
-            Messenger.m(source, "w  - ", "b " + fake.getGameProfile().name(), "g  [" + dim + "] " + coords);
+            Messenger.m(source, "w  - ", "b " + CsOHCompat.profileName(fake), "g  [" + dim + "] " + coords);
         }
         if (fakes.size() > shown) {
             Messenger.m(source, "g  ... and " + (fakes.size() - shown) + " more.");

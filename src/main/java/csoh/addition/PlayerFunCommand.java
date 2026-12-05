@@ -18,7 +18,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
-import java.util.Set;
 
 /**
  * {@code /playerfun} — playful group choreography & social actions for Carpet fake players:
@@ -158,7 +157,7 @@ final class PlayerFunCommand {
             double dx = origin.x - x;
             double dz = origin.z - z;
             float yawToSender = (float) (Math.toDegrees(Math.atan2(-dx, dz)));
-            fake.teleportTo(level, x, y, z, Set.of(), yawToSender, 0.0F, false);
+            CsOHCompat.teleportFake(fake, level, x, y, z, yawToSender, 0.0F);
             ((ServerPlayerInterface) fake).getActionPack().lookAt(targetEyes);
             moved++;
         }

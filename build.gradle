@@ -1,50 +1,108 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version "${loom_version}"
-    id 'maven-publish'
+    id 'net.fabricmc.fabric-loom-remap' apply false
+    id 'net.fabricmc.fabric-loom' apply false
 }
 
-version = project.mod_version
+def target = (project.findProperty('target') ?: '26.1').toString()
+def versionFile = file("versions/${target}.properties")
+if (!versionFile.exists()) {
+    def available = file('versions').listFiles()
+            ?.findAll { it.name.endsWith('.properties') }
+            ?.collect { it.name.replace('.properties', '') }
+            ?.sort()
+            ?.join(', ')
+    throw new GradleException("Unknown target '${target}'. Available targets: ${available}")
+}
+
+def vProps = new Properties()
+versionFile.withInputStream { vProps.load(it) }
+
+def mcVersion = vProps.getProperty('minecraft_version')
+def loaderVersion = vProps.getProperty('loader_version')
+def carpetVersion = vProps.getProperty('carpet_version')
+def javaVer = vProps.getProperty('java_version').toInteger()
+def compatDir = vProps.getProperty('compat_dir')
+def mcDep = vProps.getProperty('mc_dep')
+boolean isRemap = vProps.getProperty('remap', 'false').toBoolean()
+
+apply plugin: isRemap ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+apply plugin: 'maven-publish'
+
+version = "${project.mod_version}+mc${mcVersion}"
 group = project.maven_group
+
+layout.buildDirectory = layout.projectDirectory.dir("build/mc-${mcVersion}")
 
 base {
     archivesName = project.archives_base_name
 }
 
+sourceSets {
+    main {
+        java {
+            srcDir "src/compat/${compatDir}/java"
+        }
+    }
+}
+
 repositories {
-    maven { url = 'https://maven.aliyun.com/repository/public' }
     maven { url = 'https://maven.fabricmc.net/' }
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content {
+            includeGroup 'maven.modrinth'
+        }
+    }
     mavenCentral()
     mavenLocal()
 }
 
 dependencies {
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-
-    // Build against the modified Carpet supplied beside this project.
-    implementation files('../fabric-carpet-26.1/build/libs/Carpet_YJJY_Addition-v26.3-4.jar')
+    minecraft "com.mojang:minecraft:${mcVersion}"
+    if (isRemap) {
+        mappings loom.officialMojangMappings()
+        modImplementation "net.fabricmc:fabric-loader:${loaderVersion}"
+        modImplementation "maven.modrinth:carpet:${carpetVersion}"
+    } else {
+        implementation "net.fabricmc:fabric-loader:${loaderVersion}"
+        implementation "maven.modrinth:carpet:${carpetVersion}"
+    }
 }
 
 processResources {
-    inputs.property 'version', project.version
-    filesMatching('fabric.mod.json') {
-        expand 'version': project.version
+    def replaceProps = [
+            version       : project.version,
+            mc_dep        : mcDep,
+            loader_version: loaderVersion,
+            java_version  : javaVer.toString(),
+            compat_level  : "JAVA_${javaVer}",
+    ]
+    inputs.properties(replaceProps)
+    filesMatching(['fabric.mod.json', 'carpet_csoh_addition.mixins.json']) {
+        expand(replaceProps)
     }
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    options.release = 25
+    options.release = javaVer
 }
 
 java {
     withSourcesJar()
-    sourceCompatibility = JavaVersion.VERSION_25
-    targetCompatibility = JavaVersion.VERSION_25
+    sourceCompatibility = JavaVersion.toVersion(javaVer)
+    targetCompatibility = JavaVersion.toVersion(javaVer)
 }
 
 jar {
     from('LICENSE') {
         rename { "${it}_${project.archives_base_name}" }
     }
+}
+
+tasks.register('collectDist', Copy) {
+    dependsOn(tasks.named('build'))
+    from(isRemap ? tasks.named('remapJar') : tasks.named('jar'))
+    into(layout.projectDirectory.dir('build/dist'))
 }

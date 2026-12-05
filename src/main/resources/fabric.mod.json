@@ -12,9 +12,9 @@
   },
   "mixins": ["carpet_csoh_addition.mixins.json"],
   "depends": {
-    "minecraft": ">=26.1",
-    "fabricloader": ">=0.19.3",
-    "java": ">=25",
+    "minecraft": "${mc_dep}",
+    "fabricloader": ">=${loader_version}",
+    "java": ">=${java_version}",
     "carpet": "*"
   }
 }

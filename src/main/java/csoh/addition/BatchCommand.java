@@ -7,20 +7,15 @@ import carpet.utils.Messenger;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.DimensionArgument;
 import net.minecraft.commands.arguments.GameModeArgument;
 import net.minecraft.commands.arguments.coordinates.RotationArgument;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.NameAndId;
-import net.minecraft.server.players.OldUsersConverter;
-import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec2;
@@ -173,7 +168,7 @@ public final class BatchCommand {
         GameType gameMode = GameType.CREATIVE;
         boolean flying = false;
         if (source.getEntity() instanceof ServerPlayer player) {
-            GameType senderMode = player.gameMode();
+            GameType senderMode = CsOHCompat.gameMode(player);
             if (senderMode != null) {
                 gameMode = senderMode;
             }
@@ -211,7 +206,7 @@ public final class BatchCommand {
             if (!canSpawn(source, name)) {
                 continue;
             }
-            if (EntityPlayerMPFake.createFake(name, source.getServer(), spawnPos, facing.y, facing.x,
+            if (CsOHCompat.createFake(name, source.getServer(), spawnPos, facing.y, facing.x,
                     dimension, gameMode, flying)) {
                 spawned++;
             }
@@ -237,7 +232,7 @@ public final class BatchCommand {
             if (player == null) {
                 continue;
             }
-            if (sender != null && !source.getServer().getPlayerList().isOp(sender.nameAndId())
+            if (sender != null && !CsOHCompat.isOp(source.getServer(), sender)
                     && sender != player && !(player instanceof EntityPlayerMPFake)) {
                 continue;
             }
@@ -255,9 +250,9 @@ public final class BatchCommand {
         int killed = 0;
         for (String name : names) {
             ServerPlayer player = findPlayer(context.getSource(), name);
-            if (player instanceof EntityPlayerMPFake) {
-                PlayerFunManager.removePlayer(player.getGameProfile().name());
-                player.kill(player.level());
+            if (player instanceof EntityPlayerMPFake fake) {
+                PlayerFunManager.removePlayer(CsOHCompat.profileName(fake));
+                CsOHCompat.killFake(fake);
                 killed++;
             }
         }
@@ -280,13 +275,13 @@ public final class BatchCommand {
         List<EntityPlayerMPFake> out = new ArrayList<>();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (player instanceof EntityPlayerMPFake fake) {
-                String name = fake.getGameProfile().name();
+                String name = CsOHCompat.profileName(fake);
                 if (lowerPrefix.isEmpty() || name.toLowerCase(Locale.ROOT).startsWith(lowerPrefix)) {
                     out.add(fake);
                 }
             }
         }
-        out.sort(Comparator.comparing(p -> p.getGameProfile().name(), BatchCommand::compareNatural));
+        out.sort(Comparator.comparing(CsOHCompat::profileName, BatchCommand::compareNatural));
         return out;
     }
 
@@ -326,7 +321,7 @@ public final class BatchCommand {
 
     public static ServerPlayer findPlayer(MinecraftServer server, String name) {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (player.getGameProfile().name().equalsIgnoreCase(name)) {
+            if (CsOHCompat.profileName(player).equalsIgnoreCase(name)) {
                 return player;
             }
         }
@@ -335,32 +330,15 @@ public final class BatchCommand {
 
     /** Mirrors Carpet's single-player spawn checks for every name in the batch. */
     private static boolean canSpawn(CommandSourceStack source, String name) {
-        if (name.length() > MAX_NAME_LENGTH || EntityPlayerMPFake.isSpawningPlayer(name)) {
+        if (name.length() > MAX_NAME_LENGTH || CsOHCompat.isSpawningPlayer(name)) {
             return false;
         }
         for (ServerPlayer online : source.getServer().getPlayerList().getPlayers()) {
-            if (online.getGameProfile().name().equalsIgnoreCase(name)) {
+            if (CsOHCompat.profileName(online).equalsIgnoreCase(name)) {
                 return false;
             }
         }
-
-        PlayerList players = source.getServer().getPlayerList();
-        java.util.UUID uuid = OldUsersConverter.convertMobOwnerIfNecessary(source.getServer(), name);
-        if (uuid == null && !CarpetSettings.allowSpawningOfflinePlayers) {
-            return false;
-        }
-        if (uuid == null) {
-            uuid = UUIDUtil.createOfflinePlayerUUID(name);
-        }
-        final java.util.UUID resolvedId = uuid;
-
-        NameAndId profile = source.getServer().services().nameToIdCache().get(resolvedId)
-                .orElseGet(() -> new NameAndId(resolvedId, name));
-        if (players.getBans().isBanned(profile)) {
-            return false;
-        }
-        return !players.isUsingWhitelist() || !players.isWhiteListed(profile)
-                || Commands.LEVEL_GAMEMASTERS.check(source.permissions());
+        return CsOHCompat.canSpawnChecks(source, name);
     }
 
     private interface ThrowingSupplier<T> { T get() throws Exception; }

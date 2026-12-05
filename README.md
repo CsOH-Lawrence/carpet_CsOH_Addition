@@ -1,37 +1,46 @@
 # Carpet CsOH Addition
 
-适用于 Fabric **Minecraft 26.1** + **Carpet** 的独立服务端扩展模组：无需修改 Carpet 源码、无需客户端安装，提供**原生 `/player` 区间语法、批量假人控制、多向直线阵列**以及**趣味互动整活指令**。
+适用于 **Minecraft 1.20.1 ~ 26.3（Fabric + Carpet）** 的多版本独立服务端扩展模组：无需修改 Carpet 源码、无需客户端安装，提供**原生 `/player` 区间语法 (`..`)、批量假人控制、多向直线阵列**以及**趣味互动整活指令 `/playerfun`**。
 
 ---
 
-## v1.1.0 更新内容
+## 支持的 Minecraft 版本（v1.2.0 全版本矩阵）
 
-### 新增功能
+每个版本均通过官方 Modrinth Maven `fabric-carpet` 编译验证，可直接前往 [Releases](https://github.com/CsOH-Lawrence/carpet_CsOH_Addition/releases) 下载对应版本的 JAR：
+
+| 构建目标 | 兼容游戏版本 | 所需 Java | 依赖 Fabric Carpet |
+|---|---|---|---|
+| `+mc1.20.1` | `1.20` – `1.20.1` | Java 17+ | `1.4.112` |
+| `+mc1.20.4` | `1.20.3` – `1.20.4` | Java 17+ | `1.4.128` |
+| `+mc1.21.1` | `1.21` – `1.21.1` | Java 21+ | `1.4.147` |
+| `+mc1.21.4` | `1.21.4` | Java 21+ | `1.4.161` |
+| `+mc1.21.8` | `1.21.7` – `1.21.8` | Java 21+ | `1.4.177` |
+| `+mc1.21.11` | `1.21.11` | Java 21+ | `1.4.194` |
+| `+mc26.1` | `26.1` – `26.1.2` | Java 25+ | `26.1` |
+| `+mc26.2` | `26.2` | Java 25+ | `26.2` |
+| `+mc26.3` | `26.3` | Java 25+ | `26.3` |
+
+---
+
+## 更新日志
+
+### v1.2.0 — 全主流多版本支持
+- **新增 9 个主流 Minecraft 版本构建矩阵**：覆盖 `1.20.1`、`1.20.4`、`1.21.1`、`1.21.4`、`1.21.8`、`1.21.11`、`26.1`、`26.2`、`26.3`。
+- **移除本地硬编码 Carpet JAR 依赖**：全部直接从 Modrinth Maven (`maven.modrinth:carpet`) 拉取官方 `fabric-carpet`，开箱即可独立构建。
+- **抽取轻量 `CsOHCompat` 适配层**：核心业务代码 100% 共享，仅隔离少量版本 API 差异（`GameProfile`/`NameAndId`、`kill`、`teleportTo`、26.3 新版 `isSwinging` 等）。
+- **新增 GitHub Actions CI 矩阵工作流**：每次 Push / Tag 自动编译全部 9 个版本并上传至 Release。
+
+### v1.1.0 — 核心功能升级
 1. **原生 `/player` 区间语法真正可用（`..` 分隔符）**
-   - 直接在原版 `/player` 指令里写 `/player sl1..10 spawn`、`/player sl1..10 use continuous`、`/player sl1..10 kill`！
-   - 因为 `.` 属于 Brigadier `word()` 合法字符集（`0-9A-Za-z_-.+`），**原版客户端无需装任何 Mod 即可解析**，彻底解决之前 `~` 无法通过解析的问题。
-   - 支持**前导零补齐**：`/player bot01..10 spawn` 会生成 `bot01` .. `bot10`，Tab 列表按顺序完美对齐。
+   - 直接在原版 `/player` 指令里写 `/player sl1..10 spawn`、`/player bot01..10 kill`（支持前导零补齐，原版客户端免引号直通 Brigadier 校验，向下兼容 `~`）。
 2. **`/playerbatch` 全面增强**
-   - 新增 `/playerbatch all <动作...>`：一键控制当前所有在线假人（如 `/playerbatch all kill` 一键清场）。
-   - 新增 `/playerbatch prefix <前缀> <动作...>`：按前缀控制在线假人，无需记忆召唤编号。
-   - 新增 `/playerbatch list [前缀]`：查看在线假人数量、所在维度与坐标。
-   - 为 `<动作>` 补齐 Tab 自动补全，拦截危险的批量 `shadow`，离线服未开 `allowSpawningOfflinePlayers` 时给出提示。
+   - 新增 `all`、`prefix <前缀>`、`list [前缀]` 子命令、动作 Tab 自动补全、拦截危险的批量 `shadow`、离线服未开 `allowSpawningOfflinePlayers` 自动提示。
 3. **`/playerline` 增强**
    - 方向新增 `up`、`down`、`forward`（沿执行者当前视线方向），并支持可选 `[gamemode]`。
 4. **全新趣味整活指令 `/playerfun`**
-   - `/playerfun wave <all|prefix <前缀>> [间隔tick]`：**人浪（Mexican Wave）**，假人按顺序间隔依次起跳挥手。
-   - `/playerfun stare <all|prefix <前缀>>`：**全员凝视**，所有目标假人齐刷刷转头盯住你的眼睛。
-   - `/playerfun gather <all|prefix <前缀>> [半径]`：**扇形集合**，把目标假人整齐传送到你面前半圆队列并面向你。
-   - `/playerfun dance <all|prefix <前缀>> [BPM]`：**同步蹦迪**，按节拍（40~240 BPM，默认 120）同步下蹲、起跳、挥手摇头。
-   - `/playerfun mirror <all|prefix <前缀>>`：**影分身镜像**，目标假人实时同步你的视角朝向、潜行、疾跑与挥手。
-   - `/playerfun stop [all|prefix <前缀>]`：立刻停止整活任务并重置动作包。
-5. **可配置 Carpet 规则**
-   - 新增 `/carpet csohMaxBatchSize`（默认 `100`，支持 `1~500`，附带中英文描述）。
-
-### Bug 修复与安全加固
-- 所有命令统一接入 `CommandHelper.canUseCommand(source, CarpetSettings.commandPlayer)`，不再绕过服务器的 `commandPlayer` 权限设置。
-- 修复 `/playerline` 前缀超 16 字符时静默失败的问题。
-- 假人被移除、领队玩家下线或关服时自动清理对应整活任务，避免内存残留。
+   - `wave`（人浪）、`stare`（全员凝视）、`gather`（扇形集合）、`dance`（同步蹦迪 40~240 BPM）、`mirror`（影分身镜像）、`stop`（一键停止并重置）。
+5. **可配置 Carpet 规则 & 权限加固**
+   - `/carpet csohMaxBatchSize`（默认 `100`，`1~500` 可调，支持中英文翻译）；全部指令统一接入 `CommandHelper.canUseCommand(source, CarpetSettings.commandPlayer)`。
 
 ---
 
@@ -88,16 +97,16 @@
 
 ---
 
-## 本地构建
+## 本地多版本构建
 
-环境要求：JDK 25 + 旁路放置已编译的 Carpet 26.1 JAR（见 `build.gradle`）。
+环境要求：JDK 25（通过 `--release` 自动为 1.20.x / 1.21.x / 26.x 输出对应字节码）。
 
 ```powershell
-$env:JAVA_HOME='C:\Program Files\Java\jdk-25.0.4'
-.\gradlew.bat build
+# 构建指定版本（可用：1.20.1 / 1.20.4 / 1.21.1 / 1.21.4 / 1.21.8 / 1.21.11 / 26.1 / 26.2 / 26.3）
+.\gradlew.bat collectDist "-Ptarget=1.21.1"
 ```
 
-编译产物：`build/libs/carpet_CsOH_Addition-<版本号>.jar`。
+所有构建产物自动归集到 `build/dist/carpet_CsOH_Addition-<版本号>+mc<游戏版本>.jar`。
 
 ## 许可证
 

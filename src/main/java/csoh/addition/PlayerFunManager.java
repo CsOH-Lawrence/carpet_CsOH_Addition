@@ -40,7 +40,7 @@ public final class PlayerFunManager {
         int step = Math.max(1, Math.min(40, intervalTicks));
         long start = tickCounter;
         for (int i = 0; i < fakes.size(); i++) {
-            WAVES.add(new WaveTask(fakes.get(i).getGameProfile().name(), start + (long) i * step));
+            WAVES.add(new WaveTask(CsOHCompat.profileName(fakes.get(i)), start + (long) i * step));
         }
     }
 
@@ -50,7 +50,7 @@ public final class PlayerFunManager {
         int beatTicks = Math.max(2, Math.round(1200.0F / safeBpm));
         long start = tickCounter;
         for (int i = 0; i < fakes.size(); i++) {
-            String name = fakes.get(i).getGameProfile().name();
+            String name = CsOHCompat.profileName(fakes.get(i));
             MIRRORS.remove(key(name));
             DANCES.put(key(name), new DanceTask(name, beatTicks, start, i % 2 == 0));
         }
@@ -58,7 +58,7 @@ public final class PlayerFunManager {
 
     public static void startMirror(UUID leaderId, List<EntityPlayerMPFake> fakes) {
         for (EntityPlayerMPFake fake : fakes) {
-            String name = fake.getGameProfile().name();
+            String name = CsOHCompat.profileName(fake);
             DANCES.remove(key(name));
             MIRRORS.put(key(name), new MirrorTask(name, leaderId));
         }
@@ -111,7 +111,7 @@ public final class PlayerFunManager {
 
     public static void onPlayerLoggedOut(ServerPlayer player) {
         if (player == null) return;
-        removePlayer(player.getGameProfile().name());
+        removePlayer(CsOHCompat.profileName(player));
         UUID uid = player.getUUID();
         MIRRORS.values().removeIf(m -> m.leaderId.equals(uid));
     }
@@ -187,7 +187,7 @@ public final class PlayerFunManager {
                 pack.look(leader.getYRot(), leader.getXRot());
                 pack.setSneaking(leader.isShiftKeyDown());
                 pack.setSprinting(leader.isSprinting());
-                if (leader.swinging && leader.swingTime == 0) {
+                if (CsOHCompat.isStartingSwing(leader)) {
                     pack.start(ActionType.ATTACK, Action.once());
                 }
             }
